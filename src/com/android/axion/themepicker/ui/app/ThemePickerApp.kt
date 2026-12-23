@@ -58,6 +58,7 @@ import com.android.axion.themepicker.ui.components.DeferredScreen
 import com.android.axion.themepicker.ui.components.ExpressiveScaffold
 import com.android.axion.themepicker.ui.effects.WallpaperEffectsScreen
 import com.android.axion.themepicker.ui.gallery.WallpaperGalleryScreen
+import com.android.axion.themepicker.ui.icons.ThemedIconsScreen
 import com.android.axion.themepicker.ui.lockscreen.LockscreenPreview
 import com.android.axion.themepicker.ui.preview.WallpaperPreviewScreen
 import com.android.axion.themepicker.ui.restartApp
@@ -210,6 +211,7 @@ private fun MainNavigationScaffold(
                         StyleSection(
                             onOpenColors = mainScreenViewModel::onOpenColorsSettings,
                             onOpenFonts = mainScreenViewModel::onOpenFonts,
+                            onOpenThemedIcons = mainScreenViewModel::onOpenThemedIcons,
                         )
                     }
                     NavigationDestination.Lockscreen -> {
@@ -270,6 +272,11 @@ private fun DetailScreenContent(
         is Screen.Fonts -> {
             BackHandler { mainScreenViewModel.goBack() }
             FontScreen(mainScreenViewModel = mainScreenViewModel)
+        }
+
+        is Screen.ThemedIcons -> {
+            BackHandler { mainScreenViewModel.goBack() }
+            ThemedIconsScreen(mainScreenViewModel = mainScreenViewModel)
         }
 
         is Screen.WallpaperCrop -> {

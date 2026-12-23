@@ -312,4 +312,17 @@
     <string name="home_screen_preview">Home screen preview</string>
     <string name="wallpaper_background">Wallpaper background</string>
     <string name="loading">Loading\u2026</string>
+
+    <!-- Themed Icons Screen -->
+    <string name="themed_icons_title">Themed icons</string>
+    <string name="themed_icons_description">Monochrome icons that adapt to your colors</string>
+    <string name="themed_icons_preview_title">Preview</string>
+    <string name="themed_icons_enabled_title">Use themed icons</string>
+    <string name="themed_icons_enabled_summary">Apply a monochrome style to supported app icons</string>
+    <string name="themed_icon_background_title">Background color</string>
+    <string name="themed_icon_foreground_title">Foreground color</string>
+    <string name="themed_icon_size_title">Icon size</string>
+    <string name="themed_icon_size_percent">%d%%</string>
+    <string name="themed_icon_color_preset_axicons" translatable="false">AxIcons</string>
+    <string name="themed_icon_color_preset_aosp" translatable="false">AOSP</string>
 </resources>

@@ -137,7 +137,7 @@ class ExternalFontInstaller(private val context: Context) {
 
     private fun applyFontToSystem(fontFile: File, postScriptName: String): Boolean {
         return runCatching {
-                fontManager.clearUpdates()
+                clearFontUpdates()
                 val pfd = ParcelFileDescriptor.open(fontFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 val fontFileUpdateRequest = FontFileUpdateRequest(pfd, ByteArray(0))
 
@@ -237,7 +237,7 @@ class ExternalFontInstaller(private val context: Context) {
     }
 
     fun resetFontUpdates() {
-        runCatching { fontManager.clearUpdates() }
+        runCatching { clearFontUpdates() }
             .onFailure { Log.e(TAG, "Failed to clear font updates", it) }
         SystemProperties.set(PROP_OVERLAY_FONTS, "")
         cleanupPreviewFont()
@@ -249,6 +249,14 @@ class ExternalFontInstaller(private val context: Context) {
             if (previewFile.exists()) previewFile.delete()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to cleanup preview font", e)
+        }
+    }
+
+    private fun clearFontUpdates() {
+        runCatching {
+            fontManager.javaClass.getMethod("clearUpdates").invoke(fontManager)
+        }.onFailure {
+            Log.w(TAG, "FontManager.clearUpdates unavailable", it)
         }
     }
 }

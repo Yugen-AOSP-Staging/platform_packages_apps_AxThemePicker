@@ -202,7 +202,7 @@ fun PreviewClock(
 
     val controller =
         remember(clockId) {
-            clockProvider.createClock(context, ClockSettings(clockId = clockId)).apply {
+            clockProvider.createClock(context, ClockSettings(clockId = clockId), null).apply {
                 initialize(isDarkTheme = true, dozeFraction = 0f, foldFraction = 0f)
                 (smallClock.view as? AxClockView)?.apply {
                     depthEffectEnabled = true

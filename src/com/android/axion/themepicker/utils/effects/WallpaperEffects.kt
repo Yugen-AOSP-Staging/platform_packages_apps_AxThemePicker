@@ -24,7 +24,6 @@ import android.util.Log
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.graphics.shapes.toPath
-import com.google.android.renderscript.Toolkit
 import kotlin.math.*
 
 fun applyAtmosphereEffect(context: Context, bitmap: Bitmap): Bitmap {
@@ -47,12 +46,12 @@ fun applyAtmosphereEffect(context: Context, bitmap: Bitmap): Bitmap {
 
         var result =
             if (remainingRadius > 0) {
-                Toolkit.blur(downscaled, remainingRadius)
+                blurBitmap(downscaled, remainingRadius)
             } else {
                 downscaled
             }
 
-        repeat(iterations) { result = Toolkit.blur(result, blur) }
+        repeat(iterations) { result = blurBitmap(result, blur) }
 
         val output = Bitmap.createScaledBitmap(result, source.width, source.height, true)
 
@@ -94,7 +93,7 @@ fun applyWeatherPreview(context: Context, bitmap: Bitmap): Bitmap {
         }
 
         source.setPixels(pixels, 0, width, 0, 0, width, height)
-        val blurred = Toolkit.blur(source, 3)
+        val blurred = blurBitmap(source, 3)
         source.recycle()
         blurred
     } catch (e: Exception) {
@@ -162,7 +161,7 @@ fun applyCinematicPreview(context: Context, bitmap: Bitmap): Bitmap {
         val w = source.width
         val h = source.height
 
-        val blurred = Toolkit.blur(source, 12)
+        val blurred = blurBitmap(source, 12)
         val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         canvas.drawBitmap(blurred, 0f, 0f, null)
@@ -272,5 +271,91 @@ fun applyGlassEffect(context: Context, bitmap: Bitmap): Bitmap {
     } catch (e: Exception) {
         Log.e("WallpaperEffect", "Error applying glass effect", e)
         bitmap
+    }
+}
+
+private fun blurBitmap(source: Bitmap, radius: Int): Bitmap {
+    if (radius <= 0) return source.copy(Bitmap.Config.ARGB_8888, true)
+    val width = source.width
+    val height = source.height
+    val pixels = IntArray(width * height)
+    source.getPixels(pixels, 0, width, 0, 0, width, height)
+    val horizontal = IntArray(width * height)
+    val output = IntArray(width * height)
+    boxBlurHorizontal(pixels, horizontal, width, height, radius)
+    boxBlurVertical(horizontal, output, width, height, radius)
+    return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+        setPixels(output, 0, width, 0, 0, width, height)
+    }
+}
+
+private fun boxBlurHorizontal(
+    src: IntArray,
+    dst: IntArray,
+    width: Int,
+    height: Int,
+    radius: Int,
+) {
+    val divisor = radius * 2 + 1
+    for (y in 0 until height) {
+        val row = y * width
+        var a = 0
+        var r = 0
+        var g = 0
+        var b = 0
+        for (i in -radius..radius) {
+            val p = src[row + i.coerceIn(0, width - 1)]
+            a += (p ushr 24) and 0xFF
+            r += (p ushr 16) and 0xFF
+            g += (p ushr 8) and 0xFF
+            b += p and 0xFF
+        }
+        for (x in 0 until width) {
+            dst[row + x] = ((a / divisor) shl 24) or
+                ((r / divisor) shl 16) or
+                ((g / divisor) shl 8) or
+                (b / divisor)
+            val out = src[row + (x - radius).coerceIn(0, width - 1)]
+            val inn = src[row + (x + radius + 1).coerceIn(0, width - 1)]
+            a += ((inn ushr 24) and 0xFF) - ((out ushr 24) and 0xFF)
+            r += ((inn ushr 16) and 0xFF) - ((out ushr 16) and 0xFF)
+            g += ((inn ushr 8) and 0xFF) - ((out ushr 8) and 0xFF)
+            b += (inn and 0xFF) - (out and 0xFF)
+        }
+    }
+}
+
+private fun boxBlurVertical(
+    src: IntArray,
+    dst: IntArray,
+    width: Int,
+    height: Int,
+    radius: Int,
+) {
+    val divisor = radius * 2 + 1
+    for (x in 0 until width) {
+        var a = 0
+        var r = 0
+        var g = 0
+        var b = 0
+        for (i in -radius..radius) {
+            val p = src[i.coerceIn(0, height - 1) * width + x]
+            a += (p ushr 24) and 0xFF
+            r += (p ushr 16) and 0xFF
+            g += (p ushr 8) and 0xFF
+            b += p and 0xFF
+        }
+        for (y in 0 until height) {
+            dst[y * width + x] = ((a / divisor) shl 24) or
+                ((r / divisor) shl 16) or
+                ((g / divisor) shl 8) or
+                (b / divisor)
+            val out = src[(y - radius).coerceIn(0, height - 1) * width + x]
+            val inn = src[(y + radius + 1).coerceIn(0, height - 1) * width + x]
+            a += ((inn ushr 24) and 0xFF) - ((out ushr 24) and 0xFF)
+            r += ((inn ushr 16) and 0xFF) - ((out ushr 16) and 0xFF)
+            g += ((inn ushr 8) and 0xFF) - ((out ushr 8) and 0xFF)
+            b += (inn and 0xFF) - (out and 0xFF)
+        }
     }
 }

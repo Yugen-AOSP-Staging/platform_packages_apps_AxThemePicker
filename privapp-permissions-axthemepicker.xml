@@ -22,6 +22,7 @@
         <permission name="android.permission.MANAGE_USERS"/>
         <permission name="android.permission.INTERACT_ACROSS_USERS_FULL"/>
         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
+        <permission name="android.permission.UPDATE_THEME_SETTINGS"/>
         <permission name="android.permission.READ_SETTINGS"/>
         <permission name="android.permission.WRITE_SETTINGS"/>
         <permission name="android.permission.SET_WALLPAPER"/>

@@ -18,17 +18,19 @@ android_app {
 
     required: [
         "privapp-permissions-axthemepicker",
-        "AxWallpaperEffects",
+        "YugenWallpaperEffects",
     ],
 
     optimize: {
         enabled: true,
+        optimize: true,
     },
     
     use_embedded_native_libs: true,
 
     static_libs: [
         "ax_compose",
+        "ax_customization",
         "ax_kt",
         "ax_utils",
         "ax.androidx.compose.material3_material3",
@@ -52,16 +54,14 @@ android_app {
         "androidx.datastore_datastore-preferences-core",
         "kotlinx-coroutines-core",
         "kotlin-parcelize-runtime",
-        "gson-prebuilt-jar-2.9.1",
+        "gson",
         "hilt_android",
+        "ax_icon_loader",
         "ThemePickerLib",
         "SystemUICustomizationLib",
         "androidx.graphics_graphics-shapes",
     ],
 
-    jni_libs: [
-        "librenderscript-toolkit",
-    ],
 
     kotlincflags: [
         "-Xjvm-default=all",

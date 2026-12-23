@@ -118,6 +118,10 @@ class MainScreenViewModel : ViewModel() {
         navigateTo(Screen.Fonts)
     }
 
+    fun onOpenThemedIcons() {
+        navigateTo(Screen.ThemedIcons)
+    }
+
     fun onOpenGallery(targetFlags: Int = 0) {
         navigateTo(Screen.WallpaperGallery(targetFlags))
     }

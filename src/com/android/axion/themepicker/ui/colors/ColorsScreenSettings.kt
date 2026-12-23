@@ -83,6 +83,7 @@ import com.android.axion.themepicker.ui.theme.bounceable
 import com.android.axion.themepicker.utils.colors.toArgb
 import com.android.axion.themepicker.utils.settings.applyColorSettings
 import com.android.axion.themepicker.utils.settings.loadCurrentSettings
+import com.android.axion.themepicker.utils.settings.loadWallpaperSeedColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -94,6 +95,7 @@ fun BasicColorsSettings() {
     val scope = rememberCoroutineScope()
 
     var settings by remember { mutableStateOf(loadCurrentSettings(context, accent)) }
+    val wallpaperSeeds by remember { mutableStateOf(loadWallpaperSeedColors(context)) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showWallpaperPicker by remember { mutableStateOf(false) }
     var showStylePicker by remember { mutableStateOf(false) }
@@ -122,26 +124,28 @@ fun BasicColorsSettings() {
             },
         )
 
+        if (wallpaperSeeds.isNotEmpty()) {
+            WallpaperSeedsCard(
+                seeds = wallpaperSeeds,
+                selectedSeed = settings.seedColor,
+                useWallpaperColors = settings.useWallpaperColors,
+                onSelectSeed = { color ->
+                    settings = settings.copy(useWallpaperColors = false, seedColor = color)
+                    applyColorSettings(context, settings)
+                },
+            )
+        }
+
         ThemeStyleCard(
             currentStyle = settings.style.displayName,
-            enabled = !settings.fidelity,
+            enabled = true,
             onClick = { showStylePicker = true },
         )
 
-        AdvancedColorsCard(
-            fidelity = settings.fidelity,
+        ContrastCard(
             contrastLevel = settings.contrastLevel,
-            chromaBoost = settings.chromaBoost,
-            onFidelityChange = { enabled ->
-                settings = settings.copy(fidelity = enabled)
-                applyColorSettings(context, settings)
-            },
             onContrastChange = { value ->
                 settings = settings.copy(contrastLevel = value)
-                applyColorSettings(context, settings)
-            },
-            onChromaChange = { value ->
-                settings = settings.copy(chromaBoost = value)
                 applyColorSettings(context, settings)
             },
         )
@@ -391,6 +395,136 @@ private fun ActionButton(
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(text = text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun WallpaperSeedsCard(
+    seeds: List<Color>,
+    selectedSeed: Color,
+    useWallpaperColors: Boolean,
+    onSelectSeed: (Color) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.wallpaper_colors_and_themes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = stringResource(R.string.pro_tip_colors_message),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                seeds.forEach { seed ->
+                    val selected = !useWallpaperColors && seed.toArgb() == selectedSeed.toArgb()
+                    Surface(
+                        modifier =
+                            Modifier.size(48.dp)
+                                .clip(CircleShape)
+                                .bounceable(
+                                    onClick = { onSelectSeed(seed) },
+                                    scale = 0.9f,
+                                ),
+                        shape = CircleShape,
+                        color = seed,
+                        border =
+                            if (selected)
+                                androidx.compose.foundation.BorderStroke(
+                                    3.dp,
+                                    colors.primary,
+                                )
+                            else null,
+                        content = {},
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContrastCard(
+    contrastLevel: Float,
+    onContrastChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val levels =
+        listOf(
+            0f to stringResource(R.string.contrast_normal),
+            0.5f to "Medium",
+            1f to stringResource(R.string.contrast_high),
+        )
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = CircleShape,
+                    color = colors.tertiaryContainer,
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Tune,
+                            contentDescription = null,
+                            tint = colors.onTertiaryContainer,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.contrast_level_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                levels.forEach { (value, label) ->
+                    ModeChip(
+                        text = label,
+                        icon = Icons.Filled.AutoAwesome,
+                        isSelected = kotlin.math.abs(contrastLevel - value) < 0.2f,
+                        onClick = { onContrastChange(value) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
     }
 }
 

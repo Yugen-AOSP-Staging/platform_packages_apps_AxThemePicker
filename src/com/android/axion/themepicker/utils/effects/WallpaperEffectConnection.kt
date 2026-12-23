@@ -28,7 +28,6 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.IBinder
-import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.service.wallpaper.IWallpaperConnection
 import android.service.wallpaper.IWallpaperEngine
@@ -198,9 +197,11 @@ class WallpaperEffectConnection(
         }
     }
 
-    override fun setWallpaper(name: String?): ParcelFileDescriptor? = null
-
-    override fun onWallpaperColorsChanged(colors: WallpaperColors?, displayId: Int) {}
+    override fun onWallpaperColorsChanged(
+        colors: WallpaperColors?,
+        displayId: Int,
+        persistedColors: WallpaperColors?,
+    ) {}
 
     override fun onLocalWallpaperColorsChanged(
         area: RectF?,

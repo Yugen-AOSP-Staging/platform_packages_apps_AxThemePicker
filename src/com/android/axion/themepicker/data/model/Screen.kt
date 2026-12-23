@@ -32,6 +32,8 @@ sealed class Screen : Parcelable {
 
     @Parcelize object Fonts : Screen()
 
+    @Parcelize object ThemedIcons : Screen()
+
     @Parcelize
     data class WallpaperCrop(
         val sourceUri: Uri? = null,

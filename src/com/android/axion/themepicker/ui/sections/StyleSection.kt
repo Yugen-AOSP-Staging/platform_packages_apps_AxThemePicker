@@ -40,6 +40,7 @@ import com.android.axion.themepicker.ui.theme.*
 fun StyleSection(
     onOpenColors: () -> Unit,
     onOpenFonts: () -> Unit,
+    onOpenThemedIcons: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val design = LocalExpressiveDesign.current
@@ -70,6 +71,8 @@ fun StyleSection(
                     description = stringResource(R.string.system_typography),
                     onClick = onOpenFonts,
                 )
+
+                ThemedIconsCard(onClick = onOpenThemedIcons)
             }
         }
     } else {
@@ -90,6 +93,8 @@ fun StyleSection(
                 description = stringResource(R.string.system_typography),
                 onClick = onOpenFonts,
             )
+
+            ThemedIconsCard(onClick = onOpenThemedIcons)
 
             ProTip(text = stringResource(R.string.pro_tip_colors_message))
         }
@@ -226,6 +231,66 @@ private fun FontsCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemedIconsCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceBright),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.themed_icons_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.themed_icons_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    Icons.Filled.Phone,
+                    Icons.Filled.Email,
+                    Icons.Filled.CameraAlt,
+                ).forEach { icon ->
+                    Box(
+                        modifier =
+                            Modifier.size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = colors.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
         }
     }

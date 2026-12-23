@@ -679,7 +679,7 @@ private fun WallpaperModeSelector(
             contentColor = colors.onSurfaceVariant,
         )
 
-    ButtonGroup(
+    Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -688,7 +688,6 @@ private fun WallpaperModeSelector(
             onCheckedChange = { onFitModeChange(false) },
             modifier =
                 Modifier.weight(1f)
-                    .animateWidth(fillInteraction)
                     .heightIn(min = buttonHeight),
             shapes = ToggleButtonDefaults.shapesFor(buttonHeight),
             colors = buttonColors,
@@ -713,7 +712,6 @@ private fun WallpaperModeSelector(
             onCheckedChange = { onFitModeChange(true) },
             modifier =
                 Modifier.weight(1f)
-                    .animateWidth(fitInteraction)
                     .heightIn(min = buttonHeight),
             shapes = ToggleButtonDefaults.shapesFor(buttonHeight),
             colors = buttonColors,

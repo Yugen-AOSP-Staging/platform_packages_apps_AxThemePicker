@@ -16,14 +16,26 @@
 
 package com.android.axion.themepicker.utils.settings
 
+import android.app.ThemeManager
+import android.app.WallpaperManager
 import android.content.Context
+import android.content.theming.ThemeSettings
+import android.content.theming.ThemeSettingsBuilder
+import android.content.theming.ThemeStyle as SystemThemeStyle
 import android.graphics.Color as GraphicsColor
 import android.provider.Settings
 import androidx.compose.ui.graphics.Color
 import com.android.axion.themepicker.data.model.ColorsSettingsData
 import com.android.axion.themepicker.data.model.ThemeStyle
 import com.android.axion.themepicker.utils.colors.toArgb
+import com.android.systemui.monet.ColorScheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.json.JSONObject
+
+private val settingsIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 fun getColorSettings(context: Context): JSONObject {
     return runCatching {
@@ -45,7 +57,31 @@ fun applyColorSettings(context: Context, json: JSONObject) {
     )
 }
 
+/**
+ * Applies color settings through the Android 17 QPR2 ThemeManager service.
+ * The legacy JSON keys are kept as a fallback for devices without the theme service.
+ */
 fun applyColorSettings(context: Context, settings: ColorsSettingsData) {
+    val themeManager = context.getSystemService(ThemeManager::class.java)
+    if (themeManager != null) {
+        settingsIoScope.launch {
+            runCatching {
+                Settings.Secure.putFloat(
+                    context.contentResolver,
+                    Settings.Secure.CONTRAST_LEVEL,
+                    settings.contrastLevel,
+                )
+                themeManager.updateThemeSettings(buildThemeSettings(settings))
+            }.onFailure {
+                applyLegacyColorSettings(context, settings)
+            }
+        }
+    } else {
+        applyLegacyColorSettings(context, settings)
+    }
+}
+
+private fun applyLegacyColorSettings(context: Context, settings: ColorsSettingsData) {
     val json = getColorSettings(context)
     if (settings.useWallpaperColors) {
         json.remove("android.theme.customization.system_palette")
@@ -67,12 +103,63 @@ fun applyColorSettings(context: Context, settings: ColorsSettingsData) {
     applyColorSettings(context, json)
 }
 
+private fun buildThemeSettings(settings: ColorsSettingsData): ThemeSettings {
+    val selector = ThemeSettings.builder()
+    val step =
+        when (settings.style) {
+            ThemeStyle.TONAL_SPOT -> selector.tonalSpot()
+            ThemeStyle.VIBRANT -> selector.vibrant()
+            ThemeStyle.EXPRESSIVE -> selector.expressive()
+            ThemeStyle.SPRITZ -> selector.spritz()
+            ThemeStyle.RAINBOW -> selector.rainbow()
+            ThemeStyle.FRUIT_SALAD -> selector.fruitSalad()
+            ThemeStyle.MONOCHROMATIC -> selector.monochromatic()
+        }
+    return if (settings.useWallpaperColors) {
+        step.buildFromWallpaper()
+    } else {
+        step.buildPreset(GraphicsColor.valueOf(settings.seedColor.toArgb()))
+    }
+}
+
 fun loadCurrentSettings(context: Context, defaultSeed: Color): ColorsSettingsData {
+    val contrast =
+        runCatching {
+                Settings.Secure.getFloat(
+                    context.contentResolver,
+                    Settings.Secure.CONTRAST_LEVEL,
+                    0f,
+                )
+            }
+            .getOrDefault(0f)
+    val themeManager = context.getSystemService(ThemeManager::class.java)
+    val themeSettings =
+        runCatching { themeManager?.themeSettingsOrDefault }.getOrNull()
+    if (themeSettings != null) {
+        val style =
+            ThemeStyle.values().find { it.systemValue == systemStyleName(themeSettings.themeStyle()) }
+                ?: ThemeStyle.TONAL_SPOT
+        val seedColor =
+            if (!themeSettings.isWallpaperSeed && themeSettings.seedColors().isNotEmpty()) {
+                Color(themeSettings.seedColors()[0].toArgb())
+            } else {
+                defaultSeed
+            }
+        return ColorsSettingsData(
+            seedColor = seedColor,
+            style = style,
+            useWallpaperColors = themeSettings.isWallpaperSeed,
+            contrastLevel = contrast,
+            fidelity = false,
+            chromaBoost = 0f,
+        )
+    }
+
     runCatching {
             val json = getColorSettings(context)
 
             val colorSource = json.optString("android.theme.customization.color_source", "home")
-            val useWallpaper = colorSource == "home" || colorSource == "lock"
+            val useWallpaper = colorSource == "home" || colorSource == "home_wallpaper" || colorSource == "lock" || colorSource == "lock_wallpaper"
 
             val styleStr = json.optString("android.theme.customization.theme_style", "TONAL_SPOT")
             val style =
@@ -89,9 +176,8 @@ fun loadCurrentSettings(context: Context, defaultSeed: Color): ColorsSettingsDat
                     }
                     .getOrElse { defaultSeed }
 
-            val fidelity = json.optBoolean("_fidelity_enabled", true)
+            val fidelity = json.optBoolean("_fidelity_enabled", false)
 
-            val contrast = json.optDouble("_contrast_level", 0.0).toFloat()
             val chroma = json.optDouble("_chroma_boost", 0.0).toFloat()
 
             return ColorsSettingsData(
@@ -104,6 +190,29 @@ fun loadCurrentSettings(context: Context, defaultSeed: Color): ColorsSettingsDat
             )
         }
         .getOrElse {
-            return ColorsSettingsData()
+            return ColorsSettingsData(seedColor = defaultSeed, fidelity = false, contrastLevel = contrast)
         }
+}
+
+private fun systemStyleName(style: Int): String {
+    return when (style) {
+        SystemThemeStyle.TONAL_SPOT -> "TONAL_SPOT"
+        SystemThemeStyle.VIBRANT -> "VIBRANT"
+        SystemThemeStyle.EXPRESSIVE -> "EXPRESSIVE"
+        SystemThemeStyle.SPRITZ -> "SPRITZ"
+        SystemThemeStyle.RAINBOW -> "RAINBOW"
+        SystemThemeStyle.FRUIT_SALAD -> "FRUIT_SALAD"
+        SystemThemeStyle.MONOCHROMATIC -> "MONOCHROMATIC"
+        else -> "TONAL_SPOT"
+    }
+}
+
+fun loadWallpaperSeedColors(context: Context): List<Color> {
+    return runCatching {
+            val wallpaperManager = WallpaperManager.getInstance(context)
+            val wallpaperColors = wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                ?: return emptyList()
+            ColorScheme.getSeedColors(wallpaperColors).take(4).map { Color(it) }
+        }
+        .getOrElse { emptyList() }
 }
